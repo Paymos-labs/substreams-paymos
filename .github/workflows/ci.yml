@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  SUBSTREAMS_VERSION: v1.28.0
+  SUBSTREAMS_SHA256: e888dba4ccbcf5c5353a9b5f93dd2d5f10ba262f79930628c1e3e91a777d4d88
+
+jobs:
+  build-and-pack:
+    name: Test, WASM build, and Substreams pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run clippy (host targets)
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Run clippy (wasm32-unknown-unknown)
+        run: cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+
+      - name: Run unit tests
+        run: cargo test --locked --all-targets
+
+      - name: Build wasm32-unknown-unknown release binary
+        run: cargo build --locked --target wasm32-unknown-unknown --release
+
+      - name: Install Substreams CLI (SHA-256 verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          archive="${tmp_dir}/substreams_linux_x86_64.tar.gz"
+          curl -fsSL \
+            "https://github.com/streamingfast/substreams/releases/download/${SUBSTREAMS_VERSION}/substreams_linux_x86_64.tar.gz" \
+            -o "$archive"
+          echo "${SUBSTREAMS_SHA256}  ${archive}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$archive" -C "$HOME/.local/bin" substreams
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/substreams" --version
+
+      - name: Pack and validate Substreams package
+        shell: bash
+        run: |
+          set -euo pipefail
+          pack_out="$(substreams pack substreams.yaml 2>&1)"
+          echo "$pack_out"
+          if printf '%s\n' "$pack_out" | grep -qE 'Deprecated:|⚠️'; then
+            echo "Unexpected deprecation or warning in substreams pack output" >&2
+            exit 1
+          fi
+
+          substreams info paymos-erc20-transfers-v1.0.0.spkg
+
+          verify_out="$(substreams registry verify paymos-erc20-transfers-v1.0.0.spkg 2>&1)"
+          echo "$verify_out"
+          printf '%s\n' "$verify_out" | grep -q "Package is valid and ready for publishing"
+          if printf '%s\n' "$verify_out" | grep -qE 'Deprecated:|⚠️'; then
+            echo "Unexpected deprecation or warning in substreams registry verify output" >&2
+            exit 1
+          fi

@@ -1,0 +1,49 @@
+specVersion: v0.1.0
+
+package:
+  name: paymos_erc20_transfers
+  version: v1.0.0
+  url: https://paymos.io/docs/supported-currencies
+  description: Ethereum mainnet ERC-20 Transfer indexer for the 5 Paymos assets — 4 stablecoins (USDT, USDC, USD1, DAI) and gold-backed XAUT.
+  image: ./icon.png
+
+network: mainnet
+
+protobuf:
+  files:
+    - paymos/v1/transfers.proto
+  importPaths:
+    - ./proto
+
+binaries:
+  default:
+    type: wasm/rust-v1
+    file: ./target/wasm32-unknown-unknown/release/paymos_erc20_transfers.wasm
+
+modules:
+  - name: map_paymos_transfers
+    kind: map
+    initialBlock: 4634748
+    doc: |
+      Extracts ERC-20 Transfer(address,address,uint256) events from successful Ethereum mainnet
+      transactions across the 5 canonical Paymos assets: 4 stablecoins (USDT, USDC, USD1, DAI)
+      and gold-backed XAUT.
+    inputs:
+      - source: sf.ethereum.type.v2.Block
+    output:
+      type: proto:paymos.v1.PaymosTransferEvents
+
+  - name: map_filtered_paymos_transfers
+    kind: map
+    initialBlock: 4634748
+    doc: |
+      Filters decoded PaymosTransferEvents by raw unencoded query-string parameters: symbol
+      (USDT, USDC, USD1, DAI, XAUT), asset_class (stablecoin, gold_backed), from, to, and address.
+    inputs:
+      - params: string
+      - map: map_paymos_transfers
+    output:
+      type: proto:paymos.v1.PaymosTransferEvents
+
+params:
+  map_filtered_paymos_transfers: "symbol=USDT,USDC,USD1,DAI,XAUT"

@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package paymos.v1;
+
+// Collection of ERC-20 Transfer events emitted by the 5 canonical Paymos
+// Ethereum mainnet token contracts within a single block.
+message PaymosTransferEvents {
+  repeated PaymosTransferEvent events = 1;
+}
+
+// A single decoded ERC-20 Transfer(address,address,uint256) event on Ethereum
+// mainnet for one of the 5 Paymos-supported ERC-20 assets.
+message PaymosTransferEvent {
+  // Lowercase 0x-prefixed 32-byte transaction hash.
+  string tx_hash = 1;
+
+  // Block-scoped log index (sf.ethereum.type.v2.Log.block_index).
+  uint32 log_index = 2;
+
+  // Ethereum mainnet block number.
+  uint64 block_number = 3;
+
+  // Block header timestamp in Unix seconds (UTC).
+  uint64 timestamp = 4;
+
+  // Canonical Paymos currency symbol: USDT, USDC, USD1, DAI, or XAUT.
+  string token_symbol = 5;
+
+  // Asset classification: "stablecoin" (USDT, USDC, USD1, DAI) or "gold_backed" (XAUT).
+  string asset_class = 6;
+
+  // Lowercase 0x-prefixed 20-byte ERC-20 contract address.
+  string contract_address = 7;
+
+  // Lowercase 0x-prefixed 20-byte sender address decoded from topic1.
+  string from = 8;
+
+  // Lowercase 0x-prefixed 20-byte recipient address decoded from topic2.
+  string to = 9;
+
+  // Exact unsigned 256-bit base-10 integer amount in smallest on-chain token units.
+  string amount_raw = 10;
+
+  // Exact base-10 decimal amount scaled by `decimals` (fixed fractional precision).
+  string amount_decimal = 11;
+
+  // On-chain ERC-20 decimals (6 for USDT, USDC, XAUT; 18 for USD1, DAI).
+  uint32 decimals = 12;
+}

@@ -1,0 +1,32 @@
+[package]
+name = "paymos_erc20_transfers"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.85"
+resolver = "3"
+description = "The Graph / StreamingFast Substreams package indexing Ethereum mainnet ERC-20 Transfer events for the 5 Paymos assets: 4 stablecoins (USDT, USDC, USD1, DAI) and gold-backed XAUT."
+license = "MIT"
+homepage = "https://paymos.io/docs/supported-currencies"
+repository = "https://github.com/Paymos-labs/substreams-paymos"
+documentation = "https://paymos.io/docs/overview"
+authors = ["Paymos Labs <support@paymos.io>"]
+keywords = ["substreams", "ethereum", "erc20", "stablecoins", "paymos"]
+categories = ["cryptography::cryptocurrencies", "wasm"]
+
+[lib]
+name = "paymos_erc20_transfers"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+hex = "0.4"
+prost = "0.13"
+substreams = "0.7"
+substreams-ethereum = "0.11"
+
+[dev-dependencies]
+prost-types = "0.13"
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = "debuginfo"
